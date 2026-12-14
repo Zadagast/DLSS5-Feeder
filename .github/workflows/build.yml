@@ -12,7 +12,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, xifo-1.17-wine]
   pull_request:
   workflow_dispatch:
 
