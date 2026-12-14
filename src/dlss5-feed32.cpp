@@ -1198,6 +1198,17 @@ static void HostClose()
         CloseHandle(g.hproc);
         g.hproc = nullptr;
     }
+    // Wine CPU sync: the done block belongs to the host that just ended. Kept mapped, it is that host's last
+    // frame number for ever: whether the replacement's CreateFileMapping of the same name finds the old section
+    // still alive (and so writes where we read) or makes a new one is a race with the old process being torn
+    // down, and when it loses, the first frame after a restart "never finished by the host within 2 s" and the
+    // feed stops for the session. Dropped here, after the old host is gone (HostDrain above may still have
+    // polled it), DoneBlock() opens whatever the replacement created.
+    if (g_done_blk != nullptr)
+    {
+        UnmapViewOfFile(const_cast<FeedDone *>(g_done_blk));
+        g_done_blk = nullptr;
+    }
     if (g.pipe != nullptr)
     {
         // Closing it under a live worker would let the value be reused and the orphan's next
