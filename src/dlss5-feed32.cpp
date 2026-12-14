@@ -1007,6 +1007,7 @@ static bool g_detaching;      // DLL_PROCESS_DETACH: the loader lock is held, so
 
 static bool HostRequestPending();   // below: an overlay button is waiting to be acted on
 static void HostConsumeRequest();   // below: act on it, on the render thread, inside the lock
+static void RestartFilePoll();      // below: a restart asked for from outside (dlss5-feed.restart)
 
 // A build is in flight (waiting for the host to connect, or for its answer). The frame path
 // skips feeding while this is set WITHOUT counting a failure: the exponential backoff in
@@ -2189,6 +2190,7 @@ static void OnPresent(reshade::api::effect_runtime *rt)
         {
             next = now + 1000;
             const int was = g_cfg.enabled;
+            RestartFilePoll();
             if (CfgReload() || was != g_cfg.enabled) g.built = false;
             if (was == 0 && g_cfg.enabled != 0 && rt != nullptr)
             { Log("[feed32] enabled=1 read back from dlss5-feed.cfg; re-adopting the effect runtime"); OnInitEffectRuntime(rt); }
@@ -3101,6 +3103,26 @@ static void HostRequest(int req, const char *why)
     if (why != nullptr) strcpy_s(g_host_request_why, why);
     InterlockedExchange(&g_host_request, req);
     CaptureGameFocus();   // spent once the replacement host has connected
+}
+
+// XI: Forever Offline: a host restart asked for from OUTSIDE the overlay. The host's consumer reads its own
+// settings once, when the host starts (OptiScaler.ini: the DLSS-NR intensity among them), so a front end that
+// writes one has no way to make it count short of restarting the game. Creating an empty file named
+// dlss5-feed.restart beside dlss5-feed.cfg asks for what the "Restart the DLSS 5 host" button does: the file is
+// deleted, and the request is consumed like the button's. Looked for once a second (OnPresent). A file that
+// cannot be deleted is left alone and never acted on, or it would restart the host every second.
+static void RestartFilePoll()
+{
+    char path[MAX_PATH];
+    CfgPath(path);
+    char *dot = strrchr(path, '.');
+    if (dot == nullptr) return;
+    strcpy_s(dot, MAX_PATH - (dot - path), ".restart");
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) return;
+    if (HostStarting()) return;            // one is on its way: ask again once it is up
+    if (!DeleteFileA(path)) return;
+    Log("[feed32] dlss5-feed.restart found: restarting the host");
+    HostRequest(HOST_REQ_RESTART, "host restart requested through dlss5-feed.restart");
 }
 
 // Note both of these still pay HostClose's shutdown wait (up to 4 s, so the old helper's

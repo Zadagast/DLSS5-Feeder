@@ -166,4 +166,4 @@ jobs:
           sha256sum artifacts/dlss5-feed.addon32 artifacts/dlss5-feed-host64.exe
           gh release create "$GITHUB_REF_NAME" artifacts/dlss5-feed.addon32 artifacts/dlss5-feed-host64.exe \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "DLSS5-Feeder 1.17.0 with pull request 162 (Wine CPU sync for the D3D11 client, issue 121) backported. Built by this repository's build workflow from the tagged commit. Used by XI: Forever Offline's launcher on Linux in place of the two files FFXI-DLSS5-Clarity 1.3.3 ships."
+            --notes "DLSS5-Feeder 1.17.0 with pull request 162 (Wine CPU sync for the D3D11 client, issue 121) backported, and from wine2 on a host restart that can be asked for from outside (an empty file dlss5-feed.restart beside dlss5-feed.cfg). Built by this repository's build workflow from the tagged commit. Used by XI: Forever Offline's launcher on Linux in place of the two files FFXI-DLSS5-Clarity 1.3.3 ships."
